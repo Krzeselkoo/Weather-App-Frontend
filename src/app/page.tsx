@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useGeolocation } from "./hooks/useGeolocation";
-import { useFetch } from "./hooks/useFetch";
+import dynamic from "next/dynamic";
+// import { useGeolocation } from "./hooks/useGeolocation";
 
 import { getColors } from "./utils/colors";
 
-import { fetchLocationName, fetchWeather, fetchWeekSummary } from "./utils/api";
-
 import { Header } from "./components/Header";
-import { WeatherColumn } from "./components/WeatherColumn";
-import { FooterSummary } from "./components/FooterSummary";
+import { useMapSize } from "./hooks/useMapSize";
+// import { MapContainer, Marker, Popup } from "react-leaflet";
+// import { TileLayer } from "react-leaflet/TileLayer";
+// import { useMap } from 'react-leaflet/hooks'
 
 export default function Home() {
   const [darkMode, setDarkMode] = useState(false);
@@ -18,28 +18,15 @@ export default function Home() {
   const colors = getColors(darkMode);
 
   const bgMain = colors.main;
-  const bgColumn = colors.column;
   const bgFooter = colors.footer;
 
-  const { location, error: locationError } = useGeolocation();
+  const ClientMap = dynamic(() => import("./components/ClientMap"), {
+    ssr: false,
+  });
 
-  const { data: locationName, error: locationNameError } = useFetch(
-    location,
-    fetchLocationName,
-    "Location data"
-  );
+  // const { location, error: locationError } = useGeolocation();
 
-  const { data: weather, error: weatherError } = useFetch(
-    location,
-    fetchWeather,
-    "Weather data"
-  );
-
-  const { data: weekSummary, error: weekSummaryError } = useFetch(
-    location,
-    fetchWeekSummary,
-    "Week summary"
-  );
+  const mapSize = useMapSize();
 
   return (
     <div
@@ -47,35 +34,27 @@ export default function Home() {
       style={{ backgroundColor: bgMain }}
     >
       <Header
+        weather={false}
         darkMode={darkMode}
         setDarkMode={setDarkMode}
-        location={location}
-        locationName={locationName}
-        locationError={locationError}
-        locationNameError={locationNameError}
         bgFooter={bgFooter}
       />
 
-      <main className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-8 p-4">
-        {[...Array(7)].map((_, i) => (
-          <div
-            key={i}
-            className="rounded p-2 text-center mx-auto max-w-xs w-full flex flex-col justify-between h-full transition-transform hover:scale-105 hover:shadow-lg"
-            style={{
-              backgroundColor: bgColumn,
-              minHeight: "340px",
-              color: "#F3F4F6",
-              textShadow: "0 2px 8px rgba(0,0,0,0.25)",
-            }}
-          >
-            <WeatherColumn
-              day={weather?.[i]}
-              error={weatherError}
-              locationError={locationError}
-              location={location}
-            />
-          </div>
-        ))}
+      <main className="flex-1 flex items-center justify-center p-4">
+        <div
+          style={{
+            width: mapSize.width,
+            height: mapSize.height,
+            maxWidth: "100vw",
+            maxHeight: "60vh",
+          }}
+        >
+          <ClientMap
+            height={mapSize.height}
+            width={mapSize.width}
+            borderColor={bgFooter}
+          />
+        </div>
       </main>
 
       <footer
@@ -85,19 +64,7 @@ export default function Home() {
           color: "#F3F4F6",
           textShadow: "0 2px 8px rgba(0,0,0,0.25)",
         }}
-      >
-        <div
-          className="w-full overflow-x-auto"
-          style={{ WebkitOverflowScrolling: "touch" }}
-        >
-          <FooterSummary
-            summary={weekSummary}
-            error={weekSummaryError}
-            locationError={locationError}
-            location={location}
-          />
-        </div>
-      </footer>
+      ></footer>
     </div>
   );
 }

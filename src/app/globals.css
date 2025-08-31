@@ -28,3 +28,5 @@ body {
 .dark-font {
   color: var(--foreground);
 }
+
+@import "leaflet/dist/leaflet.css"
